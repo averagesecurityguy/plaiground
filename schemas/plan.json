@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://averagesecurityguy.info/larkspur.task.schema.json",
+  "title": "Task List",
+  "description": "A list of tasks for Larkspur",
+  "type": "object",
+  "properties": {
+    "goal": {
+      "description": "A summary of the user's overall goal.",
+      "type": "string"
+    },
+    "tasks": {
+      "description": "An ordered list of tasks to be completed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "The name of the task.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "A description of the task with enough detail for the next agent to complete the task.",
+            "type": "string"
+          },
+          "agent": {
+            "description": "The agent that should complete the task.",
+            "enum": ["developer", "sysadmin", "analyzer"]
+          }
+        },
+        "required": [ "name", "summary", "agent" ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": ["goal", "tasks"]
+}
