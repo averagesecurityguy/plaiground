@@ -2,17 +2,20 @@ import os
 import datetime
 
 from pathlib import Path
+from typing import Callable
 
-from ollama import chat
+from tools import get_tool_calls, all_tools
 
-#-----------------------------------------------------------------------------
+from ollama import chat, Message
+
+# -----------------------------------------------------------------------------
 # Define global variables
-#-----------------------------------------------------------------------------
-CMD_MODEL = 'qwen3.5:2b'
-CMD_PROMPT = Path('./prompts/admin.md').read_text()
+# -----------------------------------------------------------------------------
+CMD_MODEL = "qwen3.5:2b"
+CMD_PROMPT = Path("./prompts/admin.md").read_text()
 CMD_OPTIONS = {
     "temperature": 0.4,
-    "num_ctx": 32768,
+    "num_ctx": float(32768),
 }
 CMD_BEARINGS = f"""
     Your current working directory is: {os.getcwd()}
@@ -20,10 +23,11 @@ CMD_BEARINGS = f"""
     The current date is: {datetime.date.today()}
 """
 
-#-----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 # Execute a system administration task
-#-----------------------------------------------------------------------------
-def execute_command(prompt: str, tools: object) -> str:
+# -----------------------------------------------------------------------------
+def execute_command(prompt: str) -> str:
     """Execute on the prompt.
 
     Execute one or more commands based on the content of the prompt.
@@ -35,14 +39,15 @@ def execute_command(prompt: str, tools: object) -> str:
     Returns:
         A string with the results of the command execution.
     """
-    messages = []
+    messages: list[Message] = []
+    tools: list[Callable] = [ x for x in all_tools.values() ]
 
     # Define our initial messages for this task.
     messages.extend(
         [
-            {'role': 'user', 'content': CMD_BEARINGS},
-            {'role': 'user', 'content': CMD_PROMPT},
-            {'role': 'user', 'content': prompt}
+            Message(role="system", content=CMD_PROMPT),
+            Message(role="user", content=CMD_BEARINGS),
+            Message(role="user", content=prompt),
         ]
     )
 
@@ -52,31 +57,31 @@ def execute_command(prompt: str, tools: object) -> str:
             messages=messages,
             tools=tools,
             options=CMD_OPTIONS,
-            think=False
+            think=False,
         )
 
         messages.append(response.message)
+        calls = get_tool_calls(response)
 
-        if response.message.tool_calls is not None:
-            for tc in response.message.tool_calls:
-                if tc.function.name in tools:
-                    print('-- Command ' + '-' * 68)
-                    print(f'Function: {func}')
-                    print(f'Args: {args}')
+        for call in calls:
+            if call["name"] in all_tools:
+                print("-- Command " + "-" * 68)
+                print(f"Function: {call['name']}")
+                print(f"Args: {call['arguments']}")
 
-                    try:
-                        result = tools.all_tools[tc.function.name](**tc.function.arguments)
+                try:
+                    result = all_tools[call["name"]](**call["arguments"])
 
-                    except Exception as e:
-                        result = str(e)
-                                    
-                    print(f'Result:\n{result}')
-                    print('-' * 79)
+                except Exception as e:
+                    result = str(e)
 
-                    messages.append(
-                        {'role': 'tool', 'tool_name': tc.function.name, 'content': result}
-                    )
-        else:
-            break
+                print(f"Result:\n{result}")
+                print("-" * 79)
 
-    return response.message.content
+                messages.append(
+                    Message(role="tool", tool_name=call["name"], content=result)
+                )
+            else:
+                break
+
+    return str(response.message.content)

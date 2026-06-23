@@ -1,28 +1,19 @@
 import subprocess
 import shlex
 
-#-----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Define global variables
-#-----------------------------------------------------------------------------
-ALLOWED = [
-    'pwd',
-    'cat',
-    'grep',
-    'ls',
-    'find',
-    'head',
-    'wc',
-    'tail',
-    'git'
-]
+# -----------------------------------------------------------------------------
+ALLOWED = ["pwd", "cat", "grep", "ls", "find", "head", "wc", "tail", "git"]
 
-def system(call: str) -> str:
+
+def system_command(call: str) -> str:
     """Execute system commands
 
     Executes the given string using the subprocess.run method. Only
     specific system commands are allowed. All other commands will return a
     Command Unavailable error.
-  
+
     Args:
         call: The full command to run
 
@@ -30,7 +21,7 @@ def system(call: str) -> str:
         The results of the command including stdout and stderr
     """
     # Split the command on | and verify each piped command is allowed.
-    cmds = call.split('|')
+    cmds = call.split("|")
 
     for cmd in cmds:
         split = shlex.split(cmd)
