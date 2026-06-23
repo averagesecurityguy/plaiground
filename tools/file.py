@@ -1,11 +1,12 @@
 from pathlib import Path
 
-#-----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 # Define the file handling functions
-#-----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 def file_size_line(name: str) -> int:
     """Return the number of lines in a file.
-  
+
     Args:
         name: The name of a file
 
@@ -14,7 +15,7 @@ def file_size_line(name: str) -> int:
     """
     path = Path(name)
 
-    with open(path, 'r') as fp:
+    with open(path, "r") as fp:
         for count, _ in enumerate(fp, 1):
             pass
 
@@ -23,7 +24,7 @@ def file_size_line(name: str) -> int:
 
 def file_size_byte(name: str) -> int:
     """Return the number of bytes in a file.
-  
+
     Args:
         name: The name of a file
 
@@ -37,7 +38,7 @@ def file_size_byte(name: str) -> int:
 
 def file_read_full(name: str) -> str:
     """Read the full contents of a file.
-  
+
     Args:
         name: The name of a file
 
@@ -54,7 +55,7 @@ def file_read_line(name: str, start: int, end: int) -> str:
 
     Read the contents of a file beginning at start line and ending at end
     line.
-  
+
     Args:
         name: The name of a file
         start: The line where we should start reading
@@ -66,22 +67,22 @@ def file_read_line(name: str, start: int, end: int) -> str:
     lines = []
     path = Path(name)
 
-    with open(path, 'r') as fp:
+    with open(path, "r") as fp:
         for count, line in enumerate(fp):
             if count < start:
                 continue
-            
+
             if count >= end:
                 break
 
             lines.append(line)
 
-    return '\n'.join(lines)
+    return "\n".join(lines)
 
 
-def file_write_full(name: str, text: str) -> str:
+def file_write_full(name: str, text: str) -> int:
     """Write text to a file.
-  
+
     Args:
         name: The name of the file
         text: The UTF-8 text to write to the file
@@ -94,9 +95,9 @@ def file_write_full(name: str, text: str) -> str:
     return path.write_text(text)
 
 
-def file_find_all(glob: str, loc: str = '.') -> list[str]:
+def file_find_all(glob: str, loc: str = ".") -> str:
     """Find all files that match the given glob in the given dir.
-  
+
     Args:
         glob: A file glob to match
         loc: An optional directory to search in. Defaults to the current
@@ -110,4 +111,4 @@ def file_find_all(glob: str, loc: str = '.') -> list[str]:
     for fp in Path(loc).rglob(glob):
         fps.append(str(fp))
 
-    return '\n'.join(fps)
+    return "\n".join(fps)

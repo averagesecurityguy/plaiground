@@ -1,29 +1,39 @@
-import json
-
+from enum import Enum
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
-from ollama import chat
+from pydantic import BaseModel
+from ollama import chat, Message
 
-#-----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
 # Define global variables
-#-----------------------------------------------------------------------------
-PLAN_MODEL = 'qwen2.5-coder:3b'
-PLAN_PROMPT = Path('./prompts/plan.md').read_text()
-PLAN_SCHEMA = json.loads(Path('./schemas/plan.json').read_text())
+# ----------------------------------------------------------------------------
+PLAN_MODEL = "qwen2.5-coder:3b"
+PLAN_PROMPT = Path("./prompts/plan.md").read_text(encoding='utf-8')
 PLAN_OPTIONS = {
     "temperature": 0.4,
-    "num_ctx": 8192
+    "num_ctx": float(8192)
 }
-# VALIDATOR = Draft202012Validator(ANALYZER_SCHEMA)
-# INVALID_JSON_PROMPT = "Return a new JSON object that addresses the errors above."
-# INVALID_SCHEMA_PROMPT = "Return a new JSON object that addresses the schema errors above."
-
 
 #-----------------------------------------------------------------------------
+# Define the needed Pydantic classes
+#-----------------------------------------------------------------------------
+class AgentEnum(str, Enum):
+    sysadmin = 'sysadmin'
+    developer = 'developer'
+
+class Task(BaseModel):
+    name: str
+    summary: str
+    agent: AgentEnum
+
+class Plan(BaseModel):
+  goal: str
+  tasks: list[Task]
+
+# ----------------------------------------------------------------------------
 # Get our task list.
-#-----------------------------------------------------------------------------
-def create_plan(prompt: str, tools: object) -> object:
+# ----------------------------------------------------------------------------
+def create_plan(prompt: str) -> Plan:
     """Analyze the given prompt to build a plan.
 
     Build a plan based on the given prompt. The plan includes a goal and a
@@ -35,62 +45,26 @@ def create_plan(prompt: str, tools: object) -> object:
     Returns:
         An object that conforms to the PLAN_SCHEMA
     """
-    messages = []
+    messages: list[Message] = []
 
     # Define our initial messages for this task.
     messages.extend(
         [
-            {'role': 'user', 'content': PLAN_PROMPT},
-            {'role': 'user', 'content': f'Please analyze the following request and define the tasks needed to complete it: {prompt}'},
+            Message(role="system", content=PLAN_PROMPT),
+            Message(
+                role="user",
+                content=f"Please analyze the following request and define the tasks needed to complete it: {prompt}",
+            ),
         ]
     )
 
     response = chat(
         model=PLAN_MODEL,
         messages=messages,
-        tools=tools,
         options=PLAN_OPTIONS,
-        format=PLAN_SCHEMA
+        format=Plan.model_json_schema(),
     )
 
-    # done = False
-    # data = {}
-    # while not done:
-    #     try:
-    #         data = json.loads(response.message.content)
-    #         VALIDATOR.validate(data)
-    #         done = True
+    plan = Plan.model_validate_json(str(response.message.content))
 
-    #     except ValueError as e:
-    #         messages = [
-    #             {'role': 'user', 'content': response.message.content},
-    #             {'role': 'user', 'content': str(e)},
-    #             {'role': 'user', 'content': INVALID_JSON_PROMPT},
-    #         ]
-
-    #         print('Fixing JSON error.')
-    #         response = chat(
-    #             model=ANALYZER,
-    #             messages=messages,
-    #             tools=tools,
-    #             options=OPTIONS,
-    #             format=ANALYZER_SCHEMA
-    #         )
-
-    #     except jsonschema.exceptions.ValidationError as e:
-    #         messages = [
-    #             {'role': 'user', 'content': response.message.content},
-    #             {'role': 'user', 'content': str(e)},
-    #             {'rile': 'user', 'content': INVALID_SCHEMA_PROMPT},
-    #         ]
-
-    #         print('Fixing schema error.')
-    #         response = chat(
-    #             model=ANALYZER,
-    #             messages=messages,
-    #             tools=tools,
-    #             options=OPTIONS,
-    #             format=ANALYZER_SCHEMA
-    #         )
-
-    return json.loads(response.message.content)
+    return plan

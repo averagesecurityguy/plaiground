@@ -1,5 +1,3 @@
-from .develop import build 
+from .develop import build
 
-__all__ = [
-	'build'
-]
+__all__ = ["build"]
